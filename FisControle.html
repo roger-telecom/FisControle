@@ -337,12 +337,12 @@ a.linkbtn:hover{border-color:var(--ink)}
 
 <div class="section two">
 <div class="panel"><div class="label">Dias para a prova</div><div class="metric" style="font-size:38px" id="mDays2">—</div><div class="label" id="examDateLabel">Cadastre a data da prova</div></div>
-<div class="panel"><div class="label">Horas líquidas acumuladas</div><div class="metric" style="font-size:38px" id="totalHoursAll">0h 00</div><div class="label">Desde o início dos estudos</div></div>
+<div class="panel"><div class="label">Horas líquidas acumuladas</div><div class="metric" style="font-size:38px" id="totalHoursAll">0h 00</div><div class="label" id="hlLbl">Desde o início dos estudos</div><div class="row" style="margin-top:12px;flex-wrap:wrap"><select id="hlType" aria-label="Período" onchange="hlRender()"><option value="day">Dia</option><option value="week">Semana</option><option value="month">Mês</option><option value="year">Ano</option><option value="all" selected>Total</option><option value="custom">Customizado</option></select><input id="hlDay" type="date" style="display:none" onchange="hlRender()"><input id="hlMonth" type="month" style="display:none" onchange="hlRender()"><input id="hlYear" type="number" min="2000" max="2100" style="display:none;width:100px" onchange="hlRender()"><span class="label" id="hlFromL" style="display:none">De <input id="hlFrom" type="date" onchange="hlRender()"></span><span class="label" id="hlToL" style="display:none">até <input id="hlTo" type="date" onchange="hlRender()"></span></div></div>
 </div>
 
 <div class="section panel"><h2>Desempenho por disciplina</h2><div id="perfChart"></div></div>
 
-<div class="section panel" id="studyDonutPanelV"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Horas por matéria no período</h2><div class="row"><select id="sdvType" onchange="renderStudyDonut()"><option value="day">Dia</option><option value="week">Semana</option><option value="month" selected>Mês</option><option value="year">Ano</option><option value="all">Total</option></select><input id="sdvDay" type="date" onchange="renderStudyDonut()"><input id="sdvWeek" type="date" title="Escolha qualquer dia: o gráfico mostra a semana (segunda a domingo) desse dia" onchange="renderStudyDonut()"><span class="label" id="sdvWeekLbl"></span><input id="sdvMonth" type="month" onchange="renderStudyDonut()"><input id="sdvYear" type="number" min="2000" max="2100" style="width:100px" onchange="renderStudyDonut()"></div></div><div id="sdvBox" style="margin-top:18px"></div></div>
+<div class="section panel" id="studyDonutPanelV"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Horas por matéria no período</h2><div class="row"><select id="sdvType" onchange="renderStudyDonut()"><option value="day">Dia</option><option value="week">Semana</option><option value="month" selected>Mês</option><option value="year">Ano</option><option value="all">Total</option><option value="custom">Customizado</option></select><input id="sdvDay" type="date" onchange="renderStudyDonut()"><input id="sdvWeek" type="date" title="Escolha qualquer dia: o gráfico mostra a semana (segunda a domingo) desse dia" onchange="renderStudyDonut()"><span class="label" id="sdvWeekLbl"></span><input id="sdvMonth" type="month" onchange="renderStudyDonut()"><input id="sdvYear" type="number" min="2000" max="2100" style="width:100px" onchange="renderStudyDonut()"><span class="label" id="sdvFromL" style="display:none">De <input id="sdvFrom" type="date" onchange="renderStudyDonut()"></span><span class="label" id="sdvToL" style="display:none">até <input id="sdvTo" type="date" onchange="renderStudyDonut()"></span></div></div><div id="sdvBox" style="margin-top:18px"></div></div>
 
 </section>
 
@@ -418,10 +418,10 @@ a.linkbtn:hover{border-color:var(--ink)}
 <div class="row" style="justify-content:space-between">
 <div class="row"><h2>Desempenho por disciplina</h2><button class="secondary small collapse-btn" data-key="desempenho" onclick="toggleCollapse(this)">Minimizar</button></div>
 <div class="row hide-on-collapse">
-<select id="perfPeriodType" onchange="onPerfPeriodTypeChange()"><option value="day">Dia</option><option value="month">Mês</option><option value="year">Ano</option></select>
+<select id="perfPeriodType" onchange="onPerfPeriodTypeChange()"><option value="day">Dia</option><option value="month">Mês</option><option value="year">Ano</option><option value="custom">Customizado</option></select>
 <input id="perfDay" type="date" onchange="renderPerfPeriod()">
 <input id="perfMonth" type="month" style="display:none" onchange="renderPerfPeriod()">
-<input id="perfYear" type="number" min="2000" max="2100" style="display:none;width:100px" onchange="renderPerfPeriod()">
+<input id="perfYear" type="number" min="2000" max="2100" style="display:none;width:100px" onchange="renderPerfPeriod()"><span class="label" id="perfFromL" style="display:none">De <input id="perfFrom" type="date" onchange="renderPerfPeriod()"></span><span class="label" id="perfToL" style="display:none">até <input id="perfTo" type="date" onchange="renderPerfPeriod()"></span>
 </div>
 </div>
 <div class="grid section" id="perfPeriodSummary"></div>
@@ -429,7 +429,7 @@ a.linkbtn:hover{border-color:var(--ink)}
 <div class="section" style="overflow:auto"><table><thead><tr><th>Matéria</th><th>Questões</th><th>Acertos</th><th>% Acerto</th><th>Horas estudadas</th></tr></thead><tbody id="perfPeriodTable"></tbody></table></div>
 </div>
 
-<div class="section panel" id="studyDonutPanel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Horas por matéria no período</h2><div class="row"><select id="sdType" onchange="renderStudyDonut()"><option value="day">Dia</option><option value="week">Semana</option><option value="month" selected>Mês</option><option value="year">Ano</option><option value="all">Total</option></select><input id="sdDay" type="date" onchange="renderStudyDonut()"><input id="sdWeek" type="date" title="Escolha qualquer dia: o gráfico mostra a semana (segunda a domingo) desse dia" onchange="renderStudyDonut()"><span class="label" id="sdWeekLbl"></span><input id="sdMonth" type="month" onchange="renderStudyDonut()"><input id="sdYear" type="number" min="2000" max="2100" style="width:100px" onchange="renderStudyDonut()"></div></div><div id="sdBox" style="margin-top:18px"></div></div>
+<div class="section panel" id="studyDonutPanel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Horas por matéria no período</h2><div class="row"><select id="sdType" onchange="renderStudyDonut()"><option value="day">Dia</option><option value="week">Semana</option><option value="month" selected>Mês</option><option value="year">Ano</option><option value="all">Total</option><option value="custom">Customizado</option></select><input id="sdDay" type="date" onchange="renderStudyDonut()"><input id="sdWeek" type="date" title="Escolha qualquer dia: o gráfico mostra a semana (segunda a domingo) desse dia" onchange="renderStudyDonut()"><span class="label" id="sdWeekLbl"></span><input id="sdMonth" type="month" onchange="renderStudyDonut()"><input id="sdYear" type="number" min="2000" max="2100" style="width:100px" onchange="renderStudyDonut()"><span class="label" id="sdFromL" style="display:none">De <input id="sdFrom" type="date" onchange="renderStudyDonut()"></span><span class="label" id="sdToL" style="display:none">até <input id="sdTo" type="date" onchange="renderStudyDonut()"></span></div></div><div id="sdBox" style="margin-top:18px"></div></div>
 
 </section>
 
@@ -675,7 +675,7 @@ function importBackup(input){
    if(!incoming||!Array.isArray(incoming.projects))throw new Error('Arquivo não parece ser um backup válido.');
    const qtd=incoming.projects.length;
    if(!confirm(`Importar este backup? Ele contém ${qtd} projeto(s) e vai SUBSTITUIR todos os dados atuais deste navegador.`)){input.value='';return}
-   state={userName:incoming.userName||'',currentProjectId:null,projects:incoming.projects.map(normalize)};
+   state={userName:incoming.userName||'',userPhoto:incoming.userPhoto||'',currentProjectId:null,projects:incoming.projects.map(normalize)};
    save();
    alert('Backup importado com sucesso.');
   }catch(e){
@@ -1533,7 +1533,8 @@ function sdRender(px){
  g(px+'Day').style.display=type==='day'?'':'none';
  g(px+'Month').style.display=type==='month'?'':'none';
  g(px+'Year').style.display=type==='year'?'':'none';
- const val=type==='day'?g(px+'Day').value:type==='month'?g(px+'Month').value:g(px+'Year').value;
+ const faixa=fcCustom(px,type==='custom');
+ const val=type==='custom'?faixa:type==='day'?g(px+'Day').value:type==='month'?g(px+'Month').value:g(px+'Year').value;
  const map={};
  proj.sessions.forEach(s=>{
   if(type==='week'){if(s.date<wk||s.date>wkEnd)return}else if(type!=='all'&&!inPeriod(s.date,type,val))return;
@@ -1566,8 +1567,16 @@ function onPerfPeriodTypeChange(){
  document.getElementById('perfYear').style.display=t==='year'?'block':'none';
  renderPerfPeriod();
 }
+/* campos "De / até" do filtro customizado */
+function fcCustom(px,mostrar){
+  const de=document.getElementById(px+'From'),ate=document.getElementById(px+'To');
+  document.getElementById(px+'FromL').style.display=document.getElementById(px+'ToL').style.display=mostrar?'':'none';
+  if(mostrar&&!de.value&&!ate.value){de.value=today().slice(0,8)+'01';ate.value=today()}
+  return de.value&&ate.value&&de.value>ate.value?[ate.value,de.value]:[de.value,ate.value];
+}
 function inPeriod(dateStr,type,val){
  if(!dateStr)return false;
+ if(type==='custom')return (!val[0]||dateStr>=val[0])&&(!val[1]||dateStr<=val[1]);
  if(type==='day')return dateStr===val;
  if(type==='month')return dateStr.slice(0,7)===val;
  if(type==='year')return dateStr.slice(0,4)===String(val);
@@ -1577,7 +1586,9 @@ function renderPerfPeriod(){
  const proj=cp();if(!proj)return;
  const type=document.getElementById('perfPeriodType').value;
  let val;
- if(type==='day')val=document.getElementById('perfDay').value||today();
+ const faixa=fcCustom('perf',type==='custom');
+ if(type==='custom')val=faixa;
+ else if(type==='day')val=document.getElementById('perfDay').value||today();
  else if(type==='month')val=document.getElementById('perfMonth').value||today().slice(0,7);
  else val=document.getElementById('perfYear').value||new Date().getFullYear();
 
@@ -2662,5 +2673,185 @@ button{transition:transform .12s,filter .12s,background .15s}button:active{trans
 :root:not([data-theme="escuro"]) :is(.panel,.project-card,.subj-card,.plan-day:not(.today),.plan-listday:not(.today)){background:radial-gradient(120% 140px at 0 0,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%),var(--surface);box-shadow:0 2px 4px rgba(15,25,50,.05),0 20px 40px -24px rgba(15,25,50,.3)}
 #visaogeral .two>.panel:first-child{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#0b1630))!important}
 </style>
+<script>
+/* foto do usuário: ao lado do "Oi" e no menu lateral */
+(function(){
+ var css=document.createElement('style');
+ css.textContent='.uf{flex:none;padding:0;border-radius:50%!important;overflow:hidden;border:2px solid var(--accent);background:var(--bg-soft);color:var(--ink-soft);display:flex;align-items:center;justify-content:center;cursor:pointer}.uf img{width:100%;height:100%;object-fit:cover}.uf-hi{width:56px;height:56px;font-size:22px}.greeting>.uf-group{display:flex;align-items:center;gap:14px}#projectView nav .uf-nav{width:104px;height:104px;min-height:104px;align-self:center;justify-content:center;margin:6px auto 10px;font-size:36px;padding:0!important}#projectView.fc-mini nav .uf-nav{width:44px;height:44px;min-height:44px;font-size:18px}.uf-del{align-self:center;background:none;border:0;padding:0 6px;font-size:11.5px;color:var(--ink-soft);opacity:.7}#projectView.fc-mini nav .uf-del{display:none}@media(max-width:860px){#projectView nav .uf-nav{width:42px;height:42px;min-height:42px;margin:0;font-size:18px}#projectView nav .uf-del{display:none}}';
+ css.textContent+='.uf-menu{position:fixed;z-index:60;width:150px;display:flex;flex-direction:column;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.3)}.uf-menu[hidden]{display:none}.uf-menu button{background:none;border:0;color:var(--ink);text-align:left;padding:8px 10px}.uf-menu button:hover{background:var(--bg-soft)}';
+ document.head.appendChild(css);
+ var file=document.createElement('input');file.type='file';file.accept='image/*';file.hidden=true;document.body.appendChild(file);
+ file.onchange=function(){
+  var f=file.files[0];file.value='';if(!f)return;
+  var url=URL.createObjectURL(f),img=new Image();
+  img.onload=function(){
+   var c=document.createElement('canvas'),l=Math.min(img.width,img.height);c.width=c.height=256;
+   c.getContext('2d').drawImage(img,(img.width-l)/2,(img.height-l)/2,l,l,0,0,256,256);
+   URL.revokeObjectURL(url);state.userPhoto=c.toDataURL('image/jpeg',.85);save();
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem. Use JPG ou PNG.')};
+  img.src=url;
+ };
+ function botao(classe){var b=document.createElement('button');b.type='button';b.className='uf '+classe;b.title='Escolher foto';b.setAttribute('aria-label','Escolher foto');b.onclick=function(){file.click()};return b}
+ var alvos=[];
+ var cab=document.querySelector('#projectView nav .navhead'),del;
+ if(cab){
+  var n=botao('uf-nav');cab.before(n);alvos.push(n);
+  var menu=document.createElement('div');menu.className='uf-menu';menu.hidden=true;document.body.appendChild(menu);
+  [['Alterar foto',function(){file.click()}],['Remover foto',function(){state.userPhoto='';save()}]].forEach(function(o){
+   var b=document.createElement('button');b.type='button';b.textContent=o[0];b.onclick=function(){menu.hidden=true;o[1]()};menu.appendChild(b);
+  });
+  n.onclick=abrirMenu;
+  /* foto ao lado do "Oi" só na tela Meus projetos */
+  var oi=document.getElementById('userNameInput'),texto=oi&&oi.closest('.greeting').firstElementChild;
+  if(texto){var h=botao('uf-hi'),g=document.createElement('div');g.className='uf-group';texto.before(g);g.append(h,texto);alvos.push(h);h.onclick=abrirMenu}
+  function abrirMenu(e){
+   if(!state.userPhoto)return file.click();
+   e.stopPropagation();var r=e.currentTarget.getBoundingClientRect();menu.hidden=!menu.hidden;
+   menu.style.top=r.bottom+6+'px';menu.style.left=Math.max(8,r.left+r.width/2-75)+'px';
+  }
+  document.addEventListener('click',function(e){if(!menu.contains(e.target))menu.hidden=true});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')menu.hidden=true});
+  addEventListener('scroll',function(){menu.hidden=true},true);
+ }
+ function pintar(){
+  var v=state.userPhoto||'';if(!/^data:image\//.test(v))v='';
+  alvos.forEach(function(b){if(b.dataset.v===v&&b.firstChild)return;b.dataset.v=v;b.textContent='';if(v){var i=new Image();i.src=v;i.alt='Sua foto';b.appendChild(i)}else b.textContent='📷'});
+ }
+ var base=render;render=function(){base.apply(this,arguments);pintar()};
+ pintar();
+})();
+</script>
+<script>
+/* sem data de prova, o cartão principal mostra a ofensiva de estudos */
+(function(){
+ var css=document.createElement('style');
+ css.textContent='.of-dias{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.of-d{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid currentColor;opacity:.5}.of-d.ok{opacity:1;background:var(--fc-on-accent,#fff);border-color:var(--fc-on-accent,#fff)}.of-d.ok span{color:var(--accent)}.of-d.folga{border-style:dashed}.of-prova{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}.of-prova b{font-family:Sora,system-ui,sans-serif;font-size:36px;line-height:1}.of-prova span{font-size:13px;line-height:1.4}';
+ document.head.appendChild(css);
+ function mais(d,n){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return ymd(x)}
+ function wd(d){return (new Date(d+'T12:00:00').getDay()+6)%7}
+ function ofensiva(p){
+  var feito={},a=p.auto,t=today();p.sessions.forEach(function(s){if(s.seconds>0&&s.date<=t)feito[s.date]=1});
+  var folga=function(d){if(!a||!a.hours)return false;var i=wd(d),v=a.mode==='dia'?a.perDay:a.hours;return (!a.sel||a.sel[i])&&!!v&&v[i]===0};
+  var datas=Object.keys(feito).sort(),atual=0,recorde=0;
+  if(datas.length)for(var d=datas[0];d<=t;d=mais(d,1)){
+   if(feito[d])atual++;else if(!folga(d)&&d!==t)atual=0; /* hoje ainda está em aberto */
+   recorde=Math.max(recorde,atual);
+  }
+  return {atual:atual,recorde:recorde,feito:feito,folga:folga};
+ }
+ var base=renderPainelSummary;
+ renderPainelSummary=function(p){
+  base.apply(this,arguments);
+  var num=document.getElementById('mDays2'),card=num.parentElement,titulo=card.querySelector('.label'),sub=document.getElementById('examDateLabel');
+  card.querySelectorAll('.of-dias,.of-prova').forEach(function(e){e.remove()});
+  var o=ofensiva(p),t=today();
+  titulo.textContent='Sua ofensiva';
+  num.textContent='🔥 '+o.atual+(o.atual===1?' dia':' dias');
+  sub.textContent=(o.feito[t]?'Hoje já está garantido.':o.folga(t)?'Hoje é folga, a ofensiva está protegida.':'Estude hoje para '+(o.atual?'manter':'começar')+' a sequência.')+' Recorde: '+o.recorde+(o.recorde===1?' dia.':' dias.');
+  var box=document.createElement('div');box.className='of-dias';
+  for(var i=6;i>=0;i--){
+   var d=mais(t,-i),e=document.createElement('div');
+   e.className='of-d'+(o.feito[d]?' ok':o.folga(d)?' folga':'');
+   e.title=d.split('-').reverse().join('/')+(o.feito[d]?': estudou':o.folga(d)?': folga':': sem estudo');
+   e.innerHTML='<span>'+'STQQSSD'[wd(d)]+'</span>';box.appendChild(e);
+  }
+  card.appendChild(box);
+  if(p.examInfo.date){
+   var n=daysLeft(p.examInfo.date),pr=document.createElement('div');pr.className='of-prova';
+   var quando=p.examInfo.date.split('-').reverse().join('/');
+   pr.innerHTML=n>0?'<b>'+n+'</b><span>'+(n===1?'dia':'dias')+' para a prova<br>'+quando+'</span>':'<b>'+(n===0?'Hoje':'Encerrada')+'</b><span>'+(n===0?'é dia de prova':'prova em '+quando)+'</span>';
+   card.appendChild(pr);
+  }
+ };
+ if(cp())renderPainelSummary(cp());
+})();
+</script>
+<script>
+/* horas líquidas filtradas por período */
+function hlRender(){
+ const p=cp();if(!p)return;const g=id=>document.getElementById(id),type=g('hlType').value;
+ if(!g('hlDay').value)g('hlDay').value=today();
+ if(!g('hlMonth').value)g('hlMonth').value=today().slice(0,7);
+ if(!g('hlYear').value)g('hlYear').value=new Date().getFullYear();
+ const br=d=>d.split('-').reverse().join('/');
+ g('hlDay').style.display=type==='day'||type==='week'?'':'none';
+ g('hlMonth').style.display=type==='month'?'':'none';
+ g('hlYear').style.display=type==='year'?'':'none';
+ const faixa=fcCustom('hl',type==='custom');
+ let t=type,val=type==='day'?g('hlDay').value:type==='month'?g('hlMonth').value:g('hlYear').value,texto='Desde o início dos estudos';
+ if(type==='week'){const w=mondayOf(g('hlDay').value);t='custom';val=[w,addDays(w,6)]}
+ if(type==='custom')val=faixa;
+ if(type==='day')texto='Em '+br(val);
+ else if(type==='week')texto='Semana de '+br(val[0])+' a '+br(val[1]);
+ else if(type==='month')texto='Em '+val.split('-').reverse().join('/');
+ else if(type==='year')texto='Em '+val;
+ else if(type==='custom')texto=(val[0]?'De '+br(val[0]):'Do início')+' até '+(val[1]?br(val[1]):'hoje');
+ g('totalHoursAll').textContent=hm(p.sessions.filter(x=>type==='all'||inPeriod(x.date,t,val)).reduce((a,x)=>a+x.seconds,0));
+ g('hlLbl').textContent=texto;
+}
+(function(){
+ var base=renderPainelSummary;
+ renderPainelSummary=function(){base.apply(this,arguments);hlRender()};
+ if(cp())hlRender();
+})();
+</script>
+<style>
+/* filtro de período em pílulas */
+.seg2{display:inline-flex;flex-wrap:wrap;gap:2px;padding:5px;border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.seg2 button{border:0;background:transparent;color:var(--ink-soft);padding:7px 14px;border-radius:13px!important;font-size:13px;font-weight:700;transition:.18s}
+.seg2 button:hover{color:var(--ink)}
+.seg2 button[aria-pressed=true]{color:var(--fc-on-accent,#fff);background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#3b1d8f));box-shadow:0 6px 16px -6px var(--accent)}
+input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#sdFrom,#sdTo,#sdvDay,#sdvWeek,#sdvMonth,#sdvYear,#sdvFrom,#sdvTo,#perfDay,#perfMonth,#perfYear,#perfFrom,#perfTo){border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:13px;padding:8px 12px;font-weight:600;background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--ink)}
+.of-card{position:relative}.of-card>.gi-menu{position:absolute;top:14px;right:14px;margin:0}.of-card>.gi-menu summary{color:inherit;opacity:.7}.of-card>.gi-menu[open] summary,.of-card>.gi-menu summary:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+</style>
+<script>
+(function(){
+ ['hlType','sdType','sdvType','perfPeriodType'].forEach(function(id){
+  var sel=document.getElementById(id);if(!sel)return;
+  var box=document.createElement('div');box.className='seg2';box.setAttribute('role','group');box.setAttribute('aria-label','Período');
+  Array.from(sel.options).forEach(function(o){
+   var b=document.createElement('button');b.type='button';b.textContent=o.value==='custom'?'Personalizado':o.textContent;b.dataset.v=o.value;
+   b.onclick=function(){sel.value=o.value;sel.dispatchEvent(new Event('change'))};box.appendChild(b);
+  });
+  function marcar(){box.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===sel.value)})}
+  sel.addEventListener('change',marcar);sel.style.display='none';sel.after(box);marcar();
+ });
+ /* ícone da ofensiva */
+ var ICONES=[['🔥','Fogo'],['⚡','Raio'],['🚀','Foguete'],['🏆','Troféu'],['🏅','Medalha'],['💪','Força'],['🎯','Alvo'],['⭐','Estrela'],['👑','Coroa'],['💎','Diamante'],['🦁','Leão'],['📚','Livros']];
+ var base=renderPainelSummary;
+ renderPainelSummary=function(p){
+  base.apply(this,arguments);
+  var num=document.getElementById('mDays2'),card=num.parentElement,icone=p.ofIcon||'🔥';
+  num.textContent=num.textContent.replace(/^\S+/,icone);
+  card.classList.add('of-card');
+  var velho=card.querySelector('.gi-menu');if(velho)velho.remove();
+  var menu=document.createElement('details');menu.className='gi-menu';
+  menu.innerHTML='<summary title="Escolher ícone" aria-label="Escolher ícone da ofensiva">⋮</summary><div>'+ICONES.map(function(i){return '<button type="button" data-i="'+i[0]+'" title="'+i[1]+'" aria-label="'+i[1]+'" aria-pressed="'+(i[0]===icone)+'">'+i[0]+'</button>'}).join('')+'</div>';
+  menu.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;p.ofIcon=b.dataset.i;save()});
+  card.appendChild(menu);
+ };
+ if(cp())renderPainelSummary(cp());
+})();
+</script>
+<script>
+/* cabeçalho recolhível, com botão discreto na borda inferior */
+(function(){
+ var h=document.querySelector('body>header');if(!h)return;
+ var css=document.createElement('style');
+ css.textContent='.hd-btn{position:absolute;right:14px;bottom:2px;width:26px;height:18px;padding:0;border:0;background:transparent;color:var(--ink-soft);opacity:.4;font-size:11px;line-height:18px;cursor:pointer}.hd-btn:hover,.hd-btn:focus-visible{opacity:1}body>header.hd-mini{padding-top:0!important;padding-bottom:0!important;min-height:22px;height:22px}body>header.hd-mini>*:not(.hd-btn){display:none!important}';
+ document.head.appendChild(css);
+ if(getComputedStyle(h).position==='static')h.style.position='relative';
+ var b=document.createElement('button');b.type='button';b.className='hd-btn';h.appendChild(b);
+ function aplicar(mini){
+  h.classList.toggle('hd-mini',mini);b.textContent=mini?'▼':'▲';
+  b.title=mini?'Mostrar cabeçalho':'Recolher cabeçalho';b.setAttribute('aria-label',b.title);
+  dispatchEvent(new Event('resize')); /* reajusta a altura do menu lateral */
+ }
+ b.onclick=function(){var m=!h.classList.contains('hd-mini');aplicar(m);try{localStorage.setItem('fc_header_mini',m?'1':'0')}catch(e){}};
+ var m=false;try{m=localStorage.getItem('fc_header_mini')==='1'}catch(e){}
+ aplicar(m);
+})();
+</script>
 </body>
 </html>
