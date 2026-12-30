@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FisControle - Concursos</title>
+<title>Meus Projetos de Estudo</title>
 <script>try{var __t=localStorage.getItem("app_theme");if(__t&&__t!=="clean")document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
@@ -2200,5 +2200,128 @@ header .fc-word{font-size:15px;margin-bottom:3px}
  fitNames();navFit();
 })();
 </script>
+<!-- ===== FisControle: design novo. Cole logo antes do último </body> ===== -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+/* Cores (o seletor de Tema e o Destaque continuam valendo) */
+:root:not([data-theme]){--bg:#F3F5F9;--surface:#FFFFFF;--ink:#111A2C;--ink-soft:#65718A;--line:#E3E8F1;--bg-soft:#F8FAFD;--accent:#147D64;--accent-soft:#E0F4EE}
+:root[data-theme="escuro"]{--bg:#0E1525;--surface:#172136;--ink:#EDF1FA;--ink-soft:#94A1BC;--line:#27334D;--bg-soft:#1D2942;--accent:#48D1AC;--accent-soft:#173B40;--on-ink:#0E1525}
+
+body{font-family:Manrope,system-ui,sans-serif}
+h1,h2,h3,.metric,.timer,.navhead .projname,.greeting input,.sd-center,.goalinput,.project-card h3,.plan-day h3,.plan-listday h3,.fc-word{font-family:Sora,system-ui,sans-serif!important;letter-spacing:-.025em}
+header{padding:16px 28px;align-items:center}
+header h1{font-size:19px}
+header p{margin:2px 0 0;font-size:13px}
+
+/* Cartões */
+.panel,.project-card,.plan-day,.plan-listday,.subj-card{border-radius:18px;border-color:var(--line)}
+.grid{gap:12px;background:none;border:0;border-radius:0;overflow:visible}
+.card{border:1px solid var(--line);border-radius:14px}
+.panel .card{background:var(--bg-soft)}
+.metric{font-size:27px;font-variant-numeric:tabular-nums}
+.project-card{transition:border-color .15s}
+.project-card:hover{border-color:var(--accent)}
+
+/* Destaque: contagem para a prova */
+#visaogeral .two>.panel:first-child{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 65%,#0b1630));border:0;color:var(--fc-on-accent,#fff)}
+#visaogeral .two>.panel:first-child :is(.label,.metric){color:inherit}
+#mDays2{font-size:64px!important;line-height:1.1}
+
+/* Botões, campos, barras e tabelas */
+button,input,select,textarea,a.linkbtn{border-radius:11px}
+.primary{background:var(--accent);color:var(--fc-on-accent,#fff)}
+.primary:hover{background:var(--accent);filter:brightness(1.1)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background:var(--bg-soft)}
+.progress,.goalbar{height:10px}
+.bar{border-radius:99px}
+th{font-size:12px}
+tbody tr:hover td{background:var(--bg-soft)}
+
+/* Menu lateral */
+#projectView nav button{display:flex;align-items:center;gap:12px;border-radius:12px;font-size:14px}
+.fc-ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#fcToggle{display:none}
+
+@media(min-width:861px){
+ #projectView nav{width:248px;min-width:248px;margin:14px 0 14px 14px;top:14px;height:calc(100vh - var(--navoff,0px) - 28px);padding:14px 12px;border:1px solid var(--line);border-radius:20px;gap:4px;scrollbar-width:none;transition:width .2s,min-width .2s}
+ #projectView nav button[data-tab]{padding:11px 13px;flex:none}
+ #projectView nav button[data-tab]:hover{background:var(--bg-soft)}
+ #projectView nav button[data-tab].active{background:var(--accent);color:var(--fc-on-accent,#fff)}
+ .navbottom{border-top:1px solid var(--line);padding-top:8px}
+ .navbottom button{font-size:12.5px!important;padding:7px 13px!important}
+ #projectView nav #fcToggle{display:flex;margin-bottom:8px;padding:8px 13px}
+ .container{max-width:1220px;padding-top:24px}
+ #projectView.fc-mini nav{width:72px;min-width:72px;padding:14px 10px}
+ .fc-mini nav .fc-txt,.fc-mini .navhead .label,.fc-mini .navhead .projname{display:none}
+ .fc-mini nav button{justify-content:center;padding-left:0!important;padding-right:0!important}
+ .fc-mini .navhead{padding:0 0 8px}
+}
+@media(max-width:860px){
+ header{padding:14px 16px}
+ #projectView nav{gap:8px;padding:10px 14px}
+ #projectView nav button{flex:none;gap:8px;padding:9px 13px;border:0}
+ #projectView nav button[data-tab].active{background:var(--accent);color:var(--fc-on-accent,#fff)}
+ .navbottom .fc-txt,.navhead .fc-txt{display:none}
+}
+/* Barras de rolagem finas, sem setas, nas cores do tema */
+:root[data-theme="escuro"]{color-scheme:dark}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-soft) 35%,transparent);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}
+.bars{gap:8px}.bars .col{min-width:72px}
+</style>
+<script>
+(function(){
+ var P={
+  visaogeral:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  revisoes:'M20 11a8 8 0 0 0-14-5L4 8M4 3v5h5M4 13a8 8 0 0 0 14 5l2-2M20 21v-5h-5',
+  materias:'M5 4h13v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h11',
+  planejamento:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  lancamentos:'M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9v4l3 2M9 2h6',
+  progresso:'M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2',
+  desempenho:'M4 20h16M7 17v-5M12 17V5M17 17V9',
+  discursivas:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+  voltar:'M15 5l-7 7 7 7',
+  menu:'M4 6h16M4 12h16M4 18h16',
+  duplicar:'M9 9h11v11H9zM5 15H4V4h11v1',
+  arquivar:'M4 8h16v12H4zM3 4h18v4H3zM10 12h4',
+  lixeira:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'
+ };
+ function paint(b,icon,text){
+  if(!b)return;
+  b.title=text;b.setAttribute('aria-label',text);
+  b.innerHTML='<svg class="fc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+P[icon]+'"/></svg><span class="fc-txt">'+text+'</span>';
+ }
+ var view=document.getElementById('projectView'),nav=view.querySelector('nav');
+ nav.querySelectorAll('button[data-tab]').forEach(function(b){paint(b,b.dataset.tab,b.textContent.trim())});
+ paint(nav.querySelector('.navhead button'),'voltar','Meus projetos');
+ var low=nav.querySelectorAll('.navbottom button');
+ paint(low[0],'duplicar','Duplicar projeto');
+ paint(low[1],'arquivar','Arquivar projeto');
+ paint(low[2],'lixeira','Mover para a lixeira');
+
+ var t=document.createElement('button');t.id='fcToggle';t.type='button';
+ paint(t,'menu','Recolher menu');nav.insertBefore(t,nav.firstChild);
+ function mini(on){
+  view.classList.toggle('fc-mini',on);
+  t.title=on?'Expandir menu':'Recolher menu';t.setAttribute('aria-label',t.title);
+ }
+ t.onclick=function(){
+  var on=!view.classList.contains('fc-mini');mini(on);
+  try{localStorage.setItem('fc_mini',on?'1':'0')}catch(e){}
+ };
+ try{
+  mini(localStorage.getItem('fc_mini')==='1');
+  /* só na primeira vez: já abre no tema escuro novo */
+  if(!localStorage.getItem('fc_design2')){localStorage.setItem('fc_design2','1');setTheme('escuro')}
+ }catch(e){}
+})();
+</script>
+
 </body>
 </html>
