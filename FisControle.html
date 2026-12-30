@@ -2322,27 +2322,51 @@ tbody tr:hover td{background:var(--bg-soft)}
  host.appendChild(row);
  var m=document.createElement('div');m.className='modal';m.innerHTML='<div class="modalbox" id="apBox"></div>';document.body.appendChild(m);
  var box=m.firstChild,subs=[];
- function conf(p){return p.auto||(p.auto={on:false,qty:12,min:60,days:[0,1,2,3,4],off:[],last:''})}
+ function conf(p){
+  var a=p.auto||(p.auto={on:false,qty:10,min:60,days:[0,1,2,3,4],off:[],last:''});
+  if(!a.hours){var h=Math.min(16,Math.round(a.qty*a.min/(a.days.length||1)/30)/2);a.hours=[0,1,2,3,4,5,6].map(function(i){return a.days.indexOf(i)>=0?h:0})}
+  if(!a.mode)a.mode='horas';
+  if(!a.qty)a.qty=10;
+  if(!a.perDay)a.perDay=a.hours.map(function(h){return h>0?2:0});
+  if(!a.sel)a.sel=[true,true,true,true,true,true,true];
+  return a;
+ }
+ function wd(d){return (new Date(d+'T12:00:00').getDay()+6)%7}
+ /* tempo livre no dia; no modo por tarefas, vagas x minutos */
+ function livreNo(p,d){
+  var a=conf(p);
+  if(!a.sel[wd(d)])return 0;
+  if(a.mode!=='dia')return a.hours[wd(d)]*60-planejado(p,d);
+  return Math.max(0,a.perDay[wd(d)]-p.plan.filter(function(x){return x.date===d&&!x.reviewId}).length)*a.min;
+ }
+ function planejado(p,d){return p.plan.reduce(function(t,x){return t+(x.date===d&&!x.reviewId?x.minutes||0:0)},0)}
  function of(p,s){return p.contents.filter(function(c){return c.subject===s})}
  function W(c){return c.weight||1}
  function open(){
   var p=cp();if(!p)return;var a=conf(p);subs=p.subjects.slice();
   box.innerHTML='<h2>Planejamento automático</h2><label class="dupw"><input type="checkbox" id="apOn"'+(a.on?' checked':'')+'> Gerar sozinho a cada nova semana</label>'+
-  '<div class="formgrid"><label>Atividades por semana<input id="apQty" type="number" min="1" max="80" value="'+a.qty+'"></label><label>Minutos por atividade<input id="apMin" type="number" min="10" step="5" value="'+a.min+'"></label></div>'+
-  '<div class="row section">'+DOW.map(function(d,i){return '<label class="dupw"><input type="checkbox" class="apDay" value="'+i+'"'+(a.days.indexOf(i)>=0?' checked':'')+'> '+d+'</label>'}).join('')+'</div>'+
-  '<h2 class="section">Checklist</h2><div class="label">Escolha as matérias do ciclo e marque as aulas que você já terminou.</div>'+
+  '<div class="formgrid"><label>Modo<select id="apMode">'+[['horas','Por horas disponíveis'],['dia','Por atividades em cada dia'],['hibrido','Híbrido: atividades por semana']].map(function(o){return '<option value="'+o[0]+'"'+(a.mode===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
+  '<label data-m="horas dia">Minutos por atividade<input id="apMin" type="number" min="20" step="5" value="'+a.min+'"></label><label data-m="hibrido">Atividades por semana<input id="apQty" type="number" min="1" max="80" value="'+a.qty+'"></label></div>'+
+  '<h2 class="section">Dias do planejamento automático</h2><div class="label">Os dias desmarcados ficam livres para você planejar.</div><div class="row section">'+DOW.map(function(d,i){return '<label class="dupw"><input type="checkbox" class="apSel" value="'+i+'"'+(a.sel[i]?' checked':'')+'> '+d+'</label>'}).join('')+'</div>'+
+  [['horas hibrido','Horas disponíveis por dia','apH',a.hours,16,.5],['dia','Atividades por dia','apN',a.perDay,20,1]].map(function(g){return '<div data-m="'+g[0]+'"><h2 class="section">'+g[1]+'</h2><div class="label">Use 0 nos dias de folga.</div><div class="row section">'+DOW.map(function(d,i){return '<label>'+d+'<input type="number" class="'+g[2]+'" min="0" max="'+g[4]+'" step="'+g[5]+'" style="width:72px;display:block" value="'+g[3][i]+'"></label>'}).join('')+'</div></div>'}).join('')+
+  '<h2 class="section">Checklist</h2><div class="label">Escolha as matérias do ciclo e marque as aulas que você já terminou. As não terminadas entram como teoria e as terminadas, como questões.</div>'+
   subs.map(function(s,i){var l=of(p,s),n=l.filter(function(c){return c.status==='concluido'}).length;
    return '<details style="border-top:1px solid var(--line);padding:8px 0"><summary><b>'+esc(s)+'</b> <span class="label">'+n+'/'+l.length+' concluídas</span></summary><label class="dupw"><input type="checkbox" class="apSub" value="'+i+'"'+(a.off.indexOf(s)<0?' checked':'')+'> Manter no ciclo</label><label class="dupw"><input type="checkbox" class="apAll"> Marcar todas como terminadas</label>'+
    l.map(function(c){return '<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding-left:18px"><label class="dupw"><input type="checkbox" class="apC" value="'+c.id+'"'+(c.status==='concluido'?' checked':'')+'> '+esc(c.name)+'</label><select class="apW" data-id="'+c.id+'" aria-label="Peso do assunto">'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(W(c)===n?' selected':'')+'>Peso '+n+'</option>'}).join('')+'</select></div>'}).join('')+'</details>'}).join('')+
   '<div class="row section" style="justify-content:flex-end"><button class="secondary" id="apX">Cancelar</button><button class="secondary" id="apSave">Só salvar</button><button class="primary" id="apGo">Salvar e gerar esta semana</button></div>';
-  m.classList.add('open');
+  m.classList.add('open');modo();
  }
+ function modo(){var v=box.querySelector('#apMode').value;box.querySelectorAll('[data-m]').forEach(function(e){e.style.display=e.dataset.m.split(' ').indexOf(v)>=0?'':'none'})}
  function read(){
   var p=cp(),a=conf(p),q=function(s){return Array.from(box.querySelectorAll(s))};
   a.on=box.querySelector('#apOn').checked;
-  a.qty=Math.max(1,Math.min(80,+box.querySelector('#apQty').value||12));
-  a.min=Math.max(10,+box.querySelector('#apMin').value||60);
-  a.days=q('.apDay:checked').map(function(e){return +e.value});
+  a.min=Math.max(20,+box.querySelector('#apMin').value||60);
+  a.hours=q('.apH').map(function(e){return Math.max(0,Math.min(16,+e.value||0))});
+  a.mode=box.querySelector('#apMode').value;
+  a.qty=Math.max(1,Math.min(80,+box.querySelector('#apQty').value||10));
+  a.perDay=q('.apN').map(function(e){return Math.max(0,Math.min(20,Math.round(+e.value||0)))});
+  a.sel=q('.apSel').map(function(e){return e.checked});
+  a.days=[0,1,2,3,4,5,6].filter(function(i){return a.sel[i]&&(a.mode==='dia'?a.perDay:a.hours)[i]>0});
   a.off=q('.apSub').filter(function(e){return !e.checked}).map(function(e){return subs[+e.value]});
   q('.apW').forEach(function(e){var c=p.contents.find(function(x){return x.id===e.dataset.id});if(c)c.weight=+e.value});
   q('.apC').forEach(function(e){
@@ -2352,32 +2376,65 @@ tbody tr:hover td{background:var(--bg-soft)}
   });
   return p;
  }
+ var NOVO=.6; /* fração da semana para teoria nova enquanto houver aula não terminada */
  function generate(p,week){
   var a=conf(p);
-  p.plan=p.plan.filter(function(x){return !(x.auto&&x.week===week&&!x.done&&!x.logged&&x.type!=='Questões')});
+  p.plan=p.plan.filter(function(x){return !(x.auto&&x.week===week&&!x.reviewId&&!x.done&&!x.logged&&!x.late&&(!x.date||a.sel[wd(x.date)]))});
   var cycle=p.subjects.filter(function(s){return a.off.indexOf(s)<0});if(!cycle.length)return 0;
-  var kept=p.plan.filter(function(x){return x.auto&&x.week===week});
-  var used={};p.plan.forEach(function(x){if(x.week===week||(!x.done&&x.week>=mondayOf(today())))planItemContents(x).forEach(function(c){used[c.subject+'|'+c.name]=(used[c.subject+'|'+c.name]||0)+1})});
-  var count={};p.plan.forEach(function(x){if(x.auto)count[x.subject]=(count[x.subject]||0)+1});
+  var key=function(s,c){return s+'|'+(c?c.name:'')};
+  var feito=function(c){return c.status==='concluido'};
+  var S=function(s){var w=p.subjectMeta[s]||{};return (w.questions||1)*(w.weight||1)};
+  var kept=p.plan.filter(function(x){return x.auto&&!x.reviewId&&x.week===week&&(!x.date||a.sel[wd(x.date)])});
+  var used={};p.plan.forEach(function(x){if(x.week===week||(!x.done&&x.week>=mondayOf(today())))planItemContents(x).forEach(function(c){used[c.subject+'|'+c.name]=1})});
+  var count={'Teoria':{},'Questões':{}};p.plan.forEach(function(x){if(x.auto&&count[x.type])count[x.type][x.subject]=(count[x.type][x.subject]||0)+1});
   var hist={};p.plan.forEach(function(x){if(x.type==='Questões')planItemContents(x).forEach(function(c){var k=c.subject+'|'+c.name;hist[k]=(hist[k]||0)+1})});
-  var days=a.days.map(function(i){return addDays(week,i)}).filter(function(d){return d>=today()}).sort();
-  var total=Math.max(0,a.qty-kept.length);
-  for(var n=0;n<total;n++){
-   var best=null,score=-1;
-   cycle.forEach(function(s){var l=of(p,s),q=l.filter(function(c){return c.status!=='concluido'});if(q.length&&!q.some(function(c){return !used[s+'|'+c.name]}))return;var w=p.subjectMeta[s]||{},v=(w.questions||1)*(w.weight||1)/((count[s]||0)+.5);if(v>score){score=v;best=s}});
-   if(!best)break;
-   count[best]=(count[best]||0)+1;
-   var all=of(p,best),pend=all.filter(function(c){return c.status!=='concluido'});
-   var next=pend.slice().sort(function(x,y){return W(y)-W(x)}).find(function(c){return !used[best+'|'+c.name]}),type='Teoria';
-   if(!next&&all.length){type='Questões';var r=function(c){return W(c)/((hist[best+'|'+c.name]||0)+.5)};next=all.slice().sort(function(x,y){return r(y)-r(x)})[0];hist[best+'|'+next.name]=(hist[best+'|'+next.name]||0)+1}
-   var name=next?next.name:'';used[best+'|'+name]=(used[best+'|'+name]||0)+1;
-   var date=days.length?days[n%days.length]:'';
-   p.plan.push({id:crypto.randomUUID(),auto:true,date:date,week:week,courseId:p.courseId||null,course:p.courseName||'',items:[{subject:best,topic:name}],subject:best,topic:name,link:(next&&next.tecUrl)||'',type:type,minutes:a.min,note:'',done:false,logged:false});
+  var novos=function(s){var l=of(p,s);if(!l.length)return used[s+'|']?[]:[null];var c=l.find(function(c){return !feito(c)});return c&&!used[key(s,c)]?[c]:[]};
+  var vistos=function(s){return of(p,s).filter(feito)};
+  var tudo=cycle.every(function(s){var l=of(p,s);return l.length&&l.every(feito)});
+  var vals=[];cycle.forEach(function(s){vistos(s).forEach(function(c){vals.push(S(s)*W(c))})});
+  var media=vals.reduce(function(t,v){return t+v},0)/(vals.length||1);
+  var keptT=kept.filter(function(x){return x.type==='Teoria'}).length,feitas=0,feitasT=0;
+  var days=a.days.map(function(i){var date=addDays(week,i);return {date:date,livre:a.mode==='dia'?Infinity:a.hours[i]*60-planejado(p,date),vagas:a.mode==='horas'?Infinity:0,bloco:a.min,i:i}}).filter(function(d){return d.date>=today()}).sort(function(x,y){return x.date<y.date?-1:1});
+  if(a.mode==='dia')days.forEach(function(d){d.vagas=a.perDay[d.i]-p.plan.filter(function(x){return x.date===d.date&&!x.reviewId}).length});
+  if(a.mode==='hibrido'){
+   for(var k=kept.length;k<a.qty;k++){
+    var alvo=null;days.forEach(function(d){if(d.livre/(d.vagas+1)>=20&&(!alvo||d.livre/(d.vagas+1)>alvo.livre/(alvo.vagas+1)))alvo=d});
+    if(!alvo)break;alvo.vagas++;
+   }
+   days.forEach(function(d){if(d.vagas)d.bloco=Math.max(20,Math.floor(d.livre/d.vagas/5)*5)});
   }
-  var made=p.plan.filter(function(x){return x.auto&&x.week===week}).length;a.last=week;p.goalWeek=Math.round(made*a.min/30)/2;return made-kept.length;
+  /* dificuldade: taxa de erro dos últimos 90 dias (sem dados = neutro) */
+  var desde=addDays(today(),-90);
+  var dif=function(s,c){var n=0,ok=0;(p.questions||[]).forEach(function(q){if(q.subject===s&&(!c||q.topic===c.name)&&q.date>=desde){n+=q.count;ok+=q.correct}});return Math.max(.3,2*(n-ok+2)/(n+4))};
+  var melhor=function(type,list){
+   var best=null,score=-1;
+   cycle.forEach(function(s){if(!list(s).length)return;var v=S(s)*(type==='Questões'?dif(s):1)/((count[type][s]||0)+.5);if(v>score){score=v;best=s}});
+   return best;
+  };
+  days.forEach(function(d){while(d.vagas>0&&d.livre>=20){
+   var type=keptT+feitasT<Math.round(NOVO*(kept.length+feitas+1))?'Teoria':'Questões';
+   var best=melhor(type,type==='Teoria'?novos:vistos);
+   if(!best){type=type==='Teoria'?'Questões':'Teoria';best=melhor(type,type==='Teoria'?novos:vistos)}
+   if(!best)break;
+   count[type][best]=(count[type][best]||0)+1;
+   var next,min=Math.min(d.bloco,d.livre),teto=a.mode==='hibrido'?d.livre-20*(d.vagas-1):d.livre;
+   if(type==='Teoria'){next=novos(best)[0]}
+   else{
+    var r=function(c){return W(c)*dif(best,c)/((hist[key(best,c)]||0)+.5)};
+    next=vistos(best).slice().sort(function(x,y){return r(y)-r(x)})[0];
+    hist[key(best,next)]=(hist[key(best,next)]||0)+1;
+    if(tudo){var f=Math.max(.7,Math.min(1.6,.6+.4*S(best)*W(next)/media));min=Math.min(teto,Math.max(20,Math.round(d.bloco*f/5)*5))}
+   }
+   var name=next?next.name:'';used[key(best,next)]=1;
+   var date=d.date;d.livre-=min;d.vagas--;feitas++;if(type==='Teoria')feitasT++;
+   p.plan.push({id:crypto.randomUUID(),auto:true,date:date,week:week,courseId:p.courseId||null,course:p.courseName||'',items:[{subject:best,topic:name}],subject:best,topic:name,link:(next&&next.tecUrl)||'',type:type,minutes:min,note:'',done:false,logged:false});
+  }});
+  var sem=p.plan.filter(function(x){return x.auto&&!x.reviewId&&x.week===week});
+  var antes=sem.filter(function(x){return x.date&&!a.sel[wd(x.date)]}).length;
+  a.last=week;p.goalWeek=Math.round(sem.reduce(function(t,x){return t+(x.minutes||a.min)},0)/30)/2;return sem.length-kept.length-antes;
  }
  row.querySelector('button').onclick=open;
- box.addEventListener('change',function(e){if(e.target.classList.contains('apAll'))e.target.closest('details').querySelectorAll('.apC').forEach(function(c){c.checked=e.target.checked})});
+ box.addEventListener('change',function(e){if(e.target.id==='apMode')modo();if(e.target.classList.contains('apAll'))e.target.closest('details').querySelectorAll('.apC').forEach(function(c){c.checked=e.target.checked})});
  box.addEventListener('click',function(e){
   var id=e.target.id;if(id==='apX')return m.classList.remove('open');
   if(id!=='apSave'&&id!=='apGo')return;
@@ -2385,20 +2442,36 @@ tbody tr:hover td{background:var(--bg-soft)}
   if(id==='apGo'){ensurePlanWeek();if(planWeekStart<mondayOf(today()))planWeekStart=mondayOf(today());n=generate(p,planWeekStart)}
   m.classList.remove('open');save();toast(n===null?'Configuração salva.':n+' atividade(s) planejada(s).');
  });
+ /* concluiu uma aula: coloca a próxima da mesma matéria na semana */
+ function liberar(p,x){
+  var a=conf(p),w=mondayOf(today()),prox=of(p,x.subject).find(function(c){return c.status!=='concluido'});
+  if(!prox||x.week!==w||a.off.indexOf(x.subject)>=0)return;
+  if(p.plan.some(function(i){return i!==x&&!i.done&&i.week===w&&i.type==='Teoria'&&i.subject===x.subject&&i.topic===prox.name}))return;
+  var sem=p.plan.filter(function(i){return i.auto&&i.week===w});
+  var vagas=sem.filter(function(i){return i.type==='Questões'&&!i.done&&!i.logged&&!i.late&&(!i.date||(i.date>=today()&&a.sel[wd(i.date)]))});
+  var v=vagas.find(function(i){return i.subject===x.subject})||vagas[vagas.length-1];
+  if(!v){var d=x.date>today()?x.date:today(),livre=livreNo(p,d);if(livre<20)return;v={minutes:Math.min(a.min,livre),id:crypto.randomUUID(),auto:true,date:d,week:w,courseId:x.courseId,course:x.course,note:'',done:false,logged:false};p.plan.push(v)}
+  Object.assign(v,{items:[{subject:x.subject,topic:prox.name}],subject:x.subject,topic:prox.name,link:prox.tecUrl||'',type:'Teoria',minutes:v.minutes||a.min});
+ }
  var toggle=planToggle;
  planToggle=function(id){
   var p=cp(),x=p&&p.plan.find(function(i){return i.id===id});
   if(x&&x.auto&&x.date&&x.type==='Teoria'){
    var c=p.contents.find(function(z){return z.subject===x.subject&&z.name===x.topic});
-   if(c){var d=!x.done;c.status=d?'concluido':'pendente';c.progress=d?100:0;if(d&&!c.reviewsGenerated){generateReviews(p,c);c.reviewsGenerated=true}}
+   if(c){var d=!x.done;c.status=d?'concluido':'pendente';c.progress=d?100:0;if(d&&!c.reviewsGenerated){generateReviews(p,c);c.reviewsGenerated=true}if(d)liberar(p,x)}
   }
+  if(x&&x.reviewId&&x.date){var r=p.reviews.find(function(z){return z.id===x.reviewId});if(r)r.done=!x.done}
   toggle(id);
  };
  function carry(p){
   var t=today(),w=mondayOf(t),a=conf(p);
-  var late=p.plan.filter(function(x){return x.type==='Questões'&&!x.done&&!x.logged&&(x.date?x.date<t:x.week<w)});
-  var days=a.days.map(function(i){return addDays(w,i)}).filter(function(d){return d>=t}).sort();if(!days.length)days=[t];
-  late.forEach(function(x,i){x.date=days[i%days.length];x.week=w});
+  var late=p.plan.filter(function(x){return x.type==='Questões'&&!x.done&&!x.logged&&(x.date?x.date<t&&a.sel[wd(x.date)]:x.week<w)});
+  var days=a.days.map(function(i){return addDays(w,i)}).filter(function(d){return d>=t}).sort();if(!days.length){if(!a.sel[wd(t)])return 0;days=[t]}
+  late.forEach(function(x){
+   var livre=function(d){return livreNo(p,d)};
+   var d=days.find(function(d){return livre(d)>=(x.minutes||a.min)})||days.slice().sort(function(m,n){return livre(n)-livre(m)})[0];
+   x.date=d;x.week=w;x.late=true;
+  });
   return late.length;
  }
  var content=saveContent;
@@ -2406,12 +2479,37 @@ tbody tr:hover td{background:var(--bg-soft)}
   var p=cp(),id=editId,o=p&&p.contents.find(function(c){return c.id===id});content();
   var n=o&&p.contents.find(function(c){return c.id===id});if(n&&n!==o){n.weight=o.weight;n.tecUrl=o.tecUrl;save()}
  };
+ /* revisões marcadas entram como atividades extras, só com o automático ligado */
+ function revisoes(p){
+  var a=conf(p),t=today(),mudou=false,porId={};
+  p.reviews.forEach(function(r){porId[r.id]=r});
+  var antes=p.plan.length;
+  p.plan=p.plan.filter(function(x){return !x.reviewId||x.done||x.logged||(a.on&&porId[x.reviewId])});
+  if(p.plan.length!==antes)mudou=true;
+  if(!a.on){p.reviews.forEach(function(r){if(r.planned){delete r.planned;mudou=true}});return mudou}
+  var dia=function(d){if(d<t)d=t;for(var i=0;i<7;i++){var n=addDays(d,i);if(a.days.indexOf(wd(n))>=0)return n}return d};
+  var tem={};
+  p.plan.forEach(function(x){
+   var r=x.reviewId&&porId[x.reviewId];if(!r)return;tem[r.id]=1;
+   if((x.done||x.logged)&&!r.done){r.done=true;mudou=true}
+   else if(r.done&&!x.done&&!x.logged){x.done=true;mudou=true}
+   else if(!r.done&&(x.due!==r.due||(x.date&&x.date<t))){var d=dia(r.due);if(d!==x.date||x.due!==r.due){x.date=d;x.week=mondayOf(d);x.due=r.due;r.planned=r.due;mudou=true}}
+  });
+  p.reviews.forEach(function(r){
+   if(r.done||tem[r.id]||r.planned===r.due)return;
+   var d=dia(r.due),its=(r.items&&r.items.length?r.items:[{subject:r.subject,name:r.name}]).map(function(i){return {subject:i.subject,topic:i.name||''}});
+   p.plan.push({id:crypto.randomUUID(),auto:true,reviewId:r.id,due:r.due,date:d,week:mondayOf(d),courseId:p.courseId||null,course:p.courseName||'',items:its,subject:its[0].subject,topic:its[0].topic,link:reviewLink(p,r),type:'Revisão',minutes:Math.min(a.min,30),note:(r.items?r.name+' · ':'')+r.label,done:false,logged:false});
+   r.planned=r.due;mudou=true;
+  });
+  return mudou;
+ }
  var base=renderPlan;
  renderPlan=function(){
   base();var p=cp();if(!p)return;var a=conf(p),w=mondayOf(today());
-  document.getElementById('apStatus').textContent=a.on?'Ligado · '+a.qty+' atividades por semana':'Desligado';
+  document.getElementById('apStatus').textContent=a.on?'Ligado · '+(a.mode==='hibrido'?a.qty+' atividades por semana':(a.mode==='dia'?a.perDay:a.hours).reduce(function(t,h,i){return t+(a.sel[i]?h:0)},0)+(a.mode==='dia'?' atividades':'h')+' por semana'):'Desligado';
   if(!C.user||C.open)return;
-  if(carry(p)){setTimeout(save,0);return}
+  var rv=revisoes(p);
+  if(carry(p)||rv){setTimeout(save,0);return}
   if(a.on&&a.last<w){a.last=w;setTimeout(function(){generate(p,w);save()},0)}
  };
 })();
