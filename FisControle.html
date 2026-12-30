@@ -2623,5 +2623,44 @@ button{transition:transform .12s,filter .12s,background .15s}button:active{trans
  envolver('purgeProject','prompt','texto');
 })();
 </script>
+<script>
+/* ícone motivacional na ponta da barra da meta semanal */
+(function(){
+ var ICONES=[['📚','Livros'],['🏅','Medalha'],['🏆','Troféu'],['🚀','Foguete'],['🎯','Alvo'],['🔥','Fogo'],['⭐','Estrela'],['👑','Coroa'],['🎓','Capelo'],['☕','Café'],['','Sem ícone']];
+ var css=document.createElement('style');
+ css.textContent='.gi-wrap{position:relative;margin-top:8px;padding:8px 0}.gi-wrap .goalbar{margin-top:0}.gi-icon{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:22px;line-height:1;pointer-events:none;transition:left .25s}.gi-menu{position:relative;display:inline-block;margin-left:10px;vertical-align:middle}.gi-menu summary{list-style:none;cursor:pointer;width:24px;height:24px;line-height:22px;text-align:center;border-radius:50%;font-size:16px;color:var(--ink-soft);opacity:.55;transition:.15s}.gi-menu summary:hover,.gi-menu summary:focus-visible,.gi-menu[open] summary{opacity:1;background:var(--bg-soft)}.gi-menu summary::-webkit-details-marker{display:none}.gi-menu div{position:absolute;z-index:20;right:0;top:30px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:grid;grid-template-columns:repeat(4,40px);gap:4px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.gi-menu button{height:40px;padding:0;font-size:20px;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink)}.gi-menu button[aria-pressed=true]{border-color:var(--accent);border-width:2px}';
+ document.head.appendChild(css);
+ var base=renderPlan;
+ renderPlan=function(){
+  base.apply(this,arguments);
+  var p=cp(),box=document.getElementById('planGoalBar'),bar=box&&box.querySelector('.goalbar');if(!p||!bar)return;
+  var atual=p.goalIcon===undefined?'📚':p.goalIcon;
+  var menu=document.createElement('details');menu.className='gi-menu';
+  menu.innerHTML='<summary title="Escolher ícone" aria-label="Escolher ícone">⋮</summary><div>'+ICONES.map(function(i){return '<button type="button" data-i="'+i[0]+'" title="'+i[1]+'" aria-label="'+i[1]+'" aria-pressed="'+(i[0]===atual)+'">'+(i[0]||'✕')+'</button>'}).join('')+'</div>';
+  menu.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;p.goalIcon=b.dataset.i;save()});
+  box.querySelector('.row>span.label').appendChild(menu);
+  var wrap=document.createElement('div');wrap.className='gi-wrap';bar.before(wrap);wrap.appendChild(bar);
+  if(!atual)return;
+  var pct=0;bar.querySelectorAll('.fill,.over').forEach(function(e){pct+=parseFloat(e.style.width)||0});
+  var ic=document.createElement('span');ic.className='gi-icon';ic.setAttribute('aria-hidden','true');ic.textContent=atual;
+  ic.style.left='clamp(12px,'+Math.min(100,pct)+'%,calc(100% - 12px))';wrap.appendChild(ic);
+ };
+ if(cp())renderPlan();
+})();
+</script>
+<style>
+/* molduras suaves: sem contorno marcado, profundidade por luz e sombra */
+.panel,.project-card,.subj-card,.plan-day:not(.today),.plan-listday:not(.today){border:1px solid color-mix(in srgb,var(--ink) 5%,transparent);border-radius:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 96%,var(--ink)),var(--surface) 90px);box-shadow:0 1px 2px rgba(10,18,35,.06),0 12px 32px -18px rgba(10,18,35,.28)}
+.card,.panel .card{border:0;border-radius:18px;background:color-mix(in srgb,var(--ink) 3.5%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 5%,transparent)}
+.project-card:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+@media(min-width:861px){#projectView nav{border-color:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:0 12px 32px -18px rgba(10,18,35,.28)}}
+</style>
+<style>
+/* degradê e sombreamento nos painéis, usando a cor de destaque */
+.panel,.project-card,.subj-card,.plan-day:not(.today),.plan-listday:not(.today){background:radial-gradient(120% 140px at 0 0,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%),linear-gradient(165deg,color-mix(in srgb,var(--surface) 92%,var(--accent)),var(--surface) 55%,color-mix(in srgb,var(--surface) 93%,#000));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent),0 2px 4px rgba(5,10,25,.10),0 22px 44px -22px rgba(5,10,25,.55)}
+.card,.panel .card{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 13%,transparent),color-mix(in srgb,var(--ink) 3%,transparent) 65%);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 9%,transparent),0 10px 22px -16px rgba(5,10,25,.6)}
+:root:not([data-theme="escuro"]) :is(.panel,.project-card,.subj-card,.plan-day:not(.today),.plan-listday:not(.today)){background:radial-gradient(120% 140px at 0 0,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%),var(--surface);box-shadow:0 2px 4px rgba(15,25,50,.05),0 20px 40px -24px rgba(15,25,50,.3)}
+#visaogeral .two>.panel:first-child{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#0b1630))!important}
+</style>
 </body>
 </html>
