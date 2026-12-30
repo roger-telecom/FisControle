@@ -2303,7 +2303,7 @@ tbody tr:hover td{background:var(--bg-soft)}
   if(r.error)return cloudMsg('NÃO salvou na nuvem. Verifique a internet e não feche esta página.',true);
   if(r.data&&(r.data.state.rev||0)!==(state.rev||0)){
    try{localStorage.setItem('fc_conflito',JSON.stringify(state))}catch(e){}
-   alert('Os dados foram alterados em outro aparelho. A página vai recarregar; refaça sua última alteração.');
+   await alert('Os dados foram alterados em outro aparelho. A página vai recarregar; refaça sua última alteração.');
    return location.reload();
   }
   var antes=state.rev||0;state.rev=antes+1;
@@ -2464,5 +2464,66 @@ tbody tr:hover td{background:var(--bg-soft)}
 })();
 </script>
 
+<!-- FisControle: janelas e acabamento (só visual) -->
+<style>
+/* Janelas, avisos e acabamento */
+.fc-dlg{width:min(420px,92vw);padding:28px;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--ink);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.fc-dlg::backdrop,.modal{background:rgba(6,11,24,.6);backdrop-filter:blur(8px)}
+.fc-dlg[open],.modal.open .modalbox{animation:fcPop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes fcPop{from{opacity:0;transform:translateY(14px) scale(.95)}}
+.fc-ico{width:56px;height:56px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;font:700 26px Sora,sans-serif;background:var(--accent-soft);color:var(--accent)}
+.fc-dlg.perigo .fc-ico{background:var(--red-soft);color:var(--red)}
+.fc-dlg h2{font-size:20px}.fc-dlg p{color:var(--ink-soft);margin:8px 0 20px;overflow-wrap:anywhere}
+.fc-dlg input{width:100%;margin-bottom:16px;text-align:center}
+.fc-acts{display:flex;gap:10px}.fc-acts button{flex:1;padding:12px}
+.fc-dlg.perigo .primary{background:var(--red);color:var(--surface)}
+.modalbox{border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.toast,.cloud-msg{border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+.panel,.project-card,.plan-day,.plan-listday{box-shadow:0 10px 30px rgba(10,20,45,.08)}
+button{transition:transform .12s,filter .12s,background .15s}button:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+(function(){
+ var d=document.createElement('dialog');d.className='fc-dlg';
+ d.innerHTML='<div class="fc-ico" aria-hidden="true"></div><h2></h2><p></p><input type="text" aria-label="Confirmação"><div class="fc-acts"><button type="button" class="secondary">Cancelar</button><button type="button" class="primary">OK</button></div>';
+ document.body.appendChild(d);
+ var ico=d.children[0],h=d.children[1],p=d.children[2],inp=d.children[3],no=d.querySelector('.secondary'),ok=d.querySelector('.primary'),fila=Promise.resolve();
+ function caixa(o){
+  var r=fila.then(function(){return new Promise(function(res){
+   var perigo=/exclu|remov|limpar|lixeira/i.test(o.msg);
+   d.classList.toggle('perigo',perigo);ico.textContent=perigo||o.tipo==='aviso'?'!':'?';
+   h.textContent=o.tipo==='aviso'?'Atenção':perigo?'Tem certeza?':'Confirmar';
+   p.textContent=o.msg;inp.value='';inp.hidden=o.tipo!=='texto';no.hidden=o.tipo==='aviso';
+   ok.textContent=o.tipo==='aviso'?'Entendi':perigo?'Sim, continuar':'Confirmar';
+   var sim=false;
+   ok.onclick=function(){sim=true;d.close()};no.onclick=function(){d.close()};
+   inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();ok.click()}};
+   d.onclose=function(){res(sim?(o.tipo==='texto'?inp.value:true):null)};
+   d.showModal();(o.tipo==='texto'?inp:perigo?no:ok).focus();
+  })});
+  fila=r;return r;
+ }
+ window.alert=function(m){return caixa({tipo:'aviso',msg:String(m)})};
+ /* roda a função uma vez só para capturar a pergunta; repete com a resposta */
+ function envolver(nome,qual,tipo){
+  var original=window[nome];if(typeof original!=='function')return;
+  window[nome]=function(){
+   var args=arguments,nativo=window[qual],msg=null;
+   window[qual]=function(m){msg=String(m);return tipo==='texto'?null:false};
+   try{original.apply(this,args)}finally{window[qual]=nativo}
+   if(msg===null)return;
+   caixa({tipo:tipo,msg:msg}).then(function(v){
+    if(v===null)return;
+    window[qual]=function(){return v};
+    try{original.apply(null,args)}finally{window[qual]=nativo}
+   });
+  };
+ }
+ ['planClearWeek','planDelete','planCopyPrevWeek','deleteContent','removeSubjectByName','deleteReview'].forEach(function(n){envolver(n,'confirm','pergunta')});
+ envolver('purgeProject','prompt','texto');
+})();
+</script>
 </body>
 </html>
