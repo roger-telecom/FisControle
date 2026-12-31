@@ -2867,5 +2867,9 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
  ajustar();
 })();
 </script>
+<style>/* texto dos itens selecionados: acompanha o destaque, com brilho suave */
+#projectView nav button[data-tab].active,.seg2 button[aria-pressed=true],.seg button.primary{color:var(--of-txt,#fff)!important;text-shadow:0 0 8px color-mix(in srgb,var(--of-txt,#fff) 45%,transparent)}
+#projectView nav button[data-tab].active svg{color:var(--of-txt,#fff)!important;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--of-txt,#fff) 45%,transparent))}
+</style>
 </body>
 </html>
