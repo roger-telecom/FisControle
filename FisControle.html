@@ -355,10 +355,10 @@ a.linkbtn:hover{border-color:var(--ink)}
 
 <section id="materias" class="tab">
 <div class="panel">
-<div class="row" style="justify-content:space-between"><div><h2>Matérias e edital verticalizado</h2><div class="label">Cadastre as matérias, o peso de cada uma na prova e acompanhe as horas já estudadas. Renomeie ou exclua direto na tabela.</div></div></div>
+<div class="row" style="justify-content:space-between"><div><h2>Matérias e edital verticalizado</h2><div class="label">Cadastre as matérias, o peso de cada uma na prova e acompanhe as horas já estudadas. Renomeie direto na tabela.</div></div></div>
 <div class="row section"><label for="vertPlan">Plano</label><select id="vertPlan" style="flex:1;min-width:180px" onchange="escolherPlano(this.value)"></select></div>
 <div class="row section"><input id="vertNewSubject" placeholder="Nova matéria" style="flex:1;min-width:180px"><button class="primary" onclick="addSubject('vertNewSubject')">Adicionar matéria</button></div>
-<div style="overflow:auto;margin-top:15px"><table><thead><tr><th>Matéria</th><th>Questões na prova</th><th>Peso</th><th>Progresso</th><th>Horas estudadas</th><th>Prioridade</th><th></th></tr></thead><tbody id="vertTable"></tbody></table></div>
+<div style="overflow:auto;margin-top:15px"><table><thead><tr><th>Matéria</th><th>Questões na prova</th><th>Peso</th><th>Progresso</th><th>Horas estudadas</th><th>Prioridade</th></tr></thead><tbody id="vertTable"></tbody></table></div>
 </div>
 </section>
 
@@ -665,7 +665,7 @@ function importBackup(input){
    if(!incoming||!Array.isArray(incoming.projects))throw new Error('Arquivo não parece ser um backup válido.');
    const qtd=incoming.projects.length;
    if(!confirm(`Importar este backup? Ele contém ${qtd} projeto(s) e vai SUBSTITUIR todos os dados atuais deste navegador.`)){input.value='';return}
-   state={userName:incoming.userName||'',userPhoto:incoming.userPhoto||'',currentProjectId:null,projects:incoming.projects.map(normalize)};
+   state={rev:state.rev||0,userName:incoming.userName||'',userPhoto:incoming.userPhoto||'',currentProjectId:null,projects:incoming.projects.map(normalize)};
    save();
    alert('Backup importado com sucesso.');
   }catch(e){
@@ -1005,8 +1005,8 @@ function renderVert(proj){
  const maxScore=Math.max(1,...rows.map(r=>r.score));
  rows.sort((a,b)=>b.score-a.score);
  document.getElementById('vertTable').innerHTML=rows.length?rows.map(r=>{const rel=r.score/maxScore;const color=rel>0.66?'var(--red)':rel>0.33?'var(--gold)':'var(--accent)';
-  return `<tr><td><input value="${esc(r.s)}" data-old="${esc(r.s)}" onchange="renameSubject(this)" style="border:0;background:transparent;font:inherit;font-weight:600;padding:4px 2px;width:100%"></td><td><input type="number" min="0" value="${r.meta.questions||0}" onchange="updateMeta('${esc(r.s)}','questions',this.value)" style="width:80px"></td><td><input type="number" min="0" step=".5" value="${r.meta.weight||1}" onchange="updateMeta('${esc(r.s)}','weight',this.value)" style="width:70px"></td><td style="min-width:130px"><div class="progress"><div class="bar" style="width:${r.prog}%"></div></div><span class="label">${r.prog}%</span></td><td>${hm(r.hours)}</td><td style="min-width:120px"><div class="progress"><div class="bar" style="width:${Math.round(rel*100)}%;background:${color}"></div></div></td><td><button class="danger small" data-name="${esc(r.s)}" onclick="removeSubjectByName(this.dataset.name)">Excluir</button></td></tr>`;
- }).join(''):'<tr><td colspan="7" class="empty">Cadastre matérias para montar o edital verticalizado.</td></tr>';
+  return `<tr><td><input value="${esc(r.s)}" data-old="${esc(r.s)}" onchange="renameSubject(this)" style="border:0;background:transparent;font:inherit;font-weight:600;padding:4px 2px;width:100%"></td><td><input type="number" min="0" value="${r.meta.questions||0}" onchange="updateMeta('${esc(r.s)}','questions',this.value)" style="width:80px"></td><td><input type="number" min="0" step=".5" value="${r.meta.weight||1}" onchange="updateMeta('${esc(r.s)}','weight',this.value)" style="width:70px"></td><td style="min-width:130px"><div class="progress"><div class="bar" style="width:${r.prog}%"></div></div><span class="label">${r.prog}%</span></td><td>${hm(r.hours)}</td><td style="min-width:120px"><div class="progress"><div class="bar" style="width:${Math.round(rel*100)}%;background:${color}"></div></div></td></tr>`;
+ }).join(''):'<tr><td colspan="6" class="empty">Cadastre matérias para montar o edital verticalizado.</td></tr>';
 }
 
 /* ===== Dados do concurso ===== */
@@ -3044,18 +3044,32 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
  function flag(){return stateStorageKey+'_pendente'}
  var save0=save;
  save=function(){if(C.user)localStorage.setItem(flag(),String(Date.now())+Math.random());save0()};
- persistUserStateToCloud=async function(){
+ var fila=Promise.resolve();
+ function falhou(e){
+  console.warn('Falha ao salvar na nuvem:',e&&e.message);
+  if(!avisou){avisou=true;toast('Ainda não salvou na nuvem. Os dados estão neste aparelho e o envio será repetido.')}
+ }
+ async function enviar(){
   if(!C.user||!C.sb)return;
-  var chave=flag(),marca=localStorage.getItem(chave),quando=new Date().toISOString(),erro;
-  try{erro=(await C.sb.from('app_user_state').upsert({user_id:C.user.id,state:state,updated_at:quando},{onConflict:'user_id'})).error}catch(e){erro=e}
-  if(erro){
-   console.warn('Falha ao salvar na nuvem:',erro.message);
-   if(!avisou){avisou=true;toast('Ainda não salvou na nuvem. Os dados estão neste aparelho e o envio será repetido.')}
-   return;
+  var chave=flag(),marca=localStorage.getItem(chave),uid=C.user.id,quando=new Date().toISOString();
+  var r=await C.sb.from('app_user_state').select('state').eq('user_id',uid).maybeSingle();
+  if(r.error)return falhou(r.error);
+  var nuvem=r.data&&r.data.state;
+  /* outro aparelho salvou depois: não grava por cima */
+  if(nuvem&&((nuvem.rev||0)!==(state.rev||0)||(!state.rev&&!state.projects.length&&(nuvem.projects||[]).length))){
+   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));
+   a.download='fiscontrole-copia-deste-aparelho-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();
+   await alert('Há dados mais novos salvos por outro aparelho. Baixei uma cópia do que estava neste aparelho (confira os Downloads). A página vai carregar os dados da nuvem.');
+   localStorage.removeItem(chave);return location.reload();
   }
+  var antes=state.rev||0,enviado=state;enviado.rev=antes+1;
+  var w=await C.sb.from('app_user_state').upsert({user_id:uid,state:enviado,updated_at:quando},{onConflict:'user_id'});
+  if(w.error){enviado.rev=antes;return falhou(w.error)}
   avisou=false;visto=Date.parse(quando);
+  localStorage.setItem(stateStorageKey,JSON.stringify(state));
   if(localStorage.getItem(chave)===marca)localStorage.removeItem(chave);
- };
+ }
+ persistUserStateToCloud=function(){fila=fila.then(enviar).catch(falhou);return fila};
  var load0=loadLocalStateForUser;
  loadLocalStateForUser=async function(user){
   if(!user||!user.id||activeLocalUserId===user.id)return;
@@ -3081,6 +3095,68 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
  document.addEventListener('visibilitychange',atualizar);
  window.addEventListener('focus',atualizar);
  setInterval(function(){if(C.user&&C.sb&&localStorage.getItem(flag()))persistUserStateToCloud()},30000);
+})();
+</script>
+<style>/* listas suspensas do menu Estudos */
+.fdd-topo{position:relative!important;z-index:60!important;overflow:visible!important}
+.fdd{position:relative;display:inline-block;min-width:200px;flex:1}
+#manualSubjectFilter+.fdd{display:block;width:100%;margin-bottom:8px}
+.fdd-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:14px;background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.fdd-btn::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.7}
+.fdd-list{position:absolute;z-index:50;left:0;right:0;top:calc(100% + 6px);max-height:300px;overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 20px 45px -12px rgba(0,0,0,.45)}
+.fdd-list[hidden]{display:none}
+.fdd-list{animation:fddin .16s ease-out;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 55%,transparent) transparent;border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+@keyframes fddin{from{opacity:0;transform:translateY(-6px)}}
+.fdd-busca{position:sticky;top:-6px;z-index:1;background:var(--surface);padding:6px 0 8px;margin-top:-6px}
+.fdd-busca input{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);color:var(--ink);font:inherit}
+.fdd-list button[aria-selected=true]::after{content:"✓";float:right;margin-left:10px}
+.fdd-list button+button{margin-top:2px}
+.fdd-btn[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.fdd-list button{display:block;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fdd-list button:hover,.fdd-list button:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.fdd-list button[aria-selected=true]{background:var(--accent);color:var(--of-txt,#fff);font-weight:600}
+</style>
+<script>
+(function(){
+ var proto=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+ document.querySelectorAll('#lancamentos select, #vertPlan').forEach(function(sel){
+  var box=document.createElement('div'),btn=document.createElement('button'),list=document.createElement('div');
+  box.className='fdd';btn.type='button';btn.className='fdd-btn';list.className='fdd-list';list.hidden=true;
+  btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');list.setAttribute('role','listbox');
+  box.append(btn,list);sel.after(box);sel.style.display='none';
+  function texto(){var o=sel.options[sel.selectedIndex];btn.textContent=o?o.text:'Selecione'}
+  function fechar(){if(!list.hidden){var t=sel.closest('.panel');if(t)t.classList.remove('fdd-topo');box.style.zIndex=''}list.hidden=true;btn.setAttribute('aria-expanded','false')}
+  function abrir(){
+   list.innerHTML='';
+   Array.from(sel.options).forEach(function(o,i){
+    var b=document.createElement('button');b.type='button';b.textContent=o.text;b.setAttribute('role','option');b.setAttribute('aria-selected',i===sel.selectedIndex);
+    b.onclick=function(){var mudou=i!==sel.selectedIndex;sel.selectedIndex=i;texto();fechar();btn.focus();if(mudou)sel.dispatchEvent(new Event('change',{bubbles:true}))};
+    list.appendChild(b);
+   });
+   var busca=null;
+   if(sel.options.length>8){
+    var caixa=document.createElement('div');caixa.className='fdd-busca';busca=document.createElement('input');busca.type='search';busca.placeholder='Buscar…';busca.setAttribute('aria-label','Buscar na lista');
+    var limpo=function(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()};
+    busca.oninput=function(){var q=limpo(busca.value);list.querySelectorAll('[role=option]').forEach(function(b){b.style.display=limpo(b.textContent).indexOf(q)>-1?'':'none'})};
+    caixa.appendChild(busca);list.prepend(caixa);
+   }
+   list.hidden=false;btn.setAttribute('aria-expanded','true');box.style.zIndex=60;var t=sel.closest('.panel');if(t)t.classList.add('fdd-topo');
+   var s=list.querySelector('[aria-selected=true]');if(s){list.scrollTop=s.offsetTop-80;s.focus({preventScroll:true})}
+   if(busca&&matchMedia('(pointer:fine)').matches)busca.focus({preventScroll:true});
+  }
+  btn.onclick=function(){list.hidden?abrir():fechar()};
+  box.addEventListener('keydown',function(e){
+   if(e.key==='Escape'){fechar();btn.focus();return}
+   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+   e.preventDefault();if(list.hidden)return abrir();
+   var a=document.activeElement,p=e.key==='ArrowDown'?a.nextElementSibling:a.previousElementSibling;if(p&&list.contains(p))p.focus();
+  });
+  document.addEventListener('click',function(e){if(!e.composedPath().includes(box))fechar()});
+  /* acompanha quando o app troca as opções ou o valor por código */
+  Object.defineProperty(sel,'value',{get:function(){return proto.get.call(this)},set:function(v){proto.set.call(this,v);texto()}});
+  new MutationObserver(function(){texto()}).observe(sel,{childList:true,subtree:true});
+  sel.addEventListener('change',texto);texto();
+ });
 })();
 </script>
 </body>
