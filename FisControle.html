@@ -616,9 +616,6 @@ async function loadLocalStateForUser(user){
   localStorage.setItem(stateStorageKey,JSON.stringify(state));
  } else { state=emptyLocalState();localStorage.setItem(stateStorageKey,JSON.stringify(state)); }
  state.projects=(state.projects||[]).map(normalize);
- // Limpeza única: apaga banca, vagas e data do projeto "Auditor Fiscal" e salva.
- const alvo=state.projects.find(p=>p.name==='Auditor Fiscal'&&!p.limpezaExame);
- if(alvo){Object.assign(alvo.examInfo,{banca:'',vacancies:'',date:''});alvo.limpezaExame=true;save()}
  render();
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
