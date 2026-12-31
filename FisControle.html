@@ -2848,5 +2848,24 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
  aplicar(m);
 })();
 </script>
+<style>/* card da ofensiva com texto branco */
+#visaogeral .two>.panel:first-child{--fc-on-accent:var(--of-txt,#fff);color:var(--of-txt,#fff)}
+</style>
+<script>
+/* texto do card da ofensiva: branco; escuro só quando o destaque é claro */
+(function(){
+ var r=document.documentElement,el=document.createElement('span');el.style.display='none';document.body.appendChild(el);
+ function ajustar(){
+  el.style.color=getComputedStyle(r).getPropertyValue('--accent').trim();
+  var c=getComputedStyle(el).color,m=c.match(/[\d.]+/g);if(!m)return;
+  var e=c.indexOf('color(')===0?1:255;
+  var v=m.slice(0,3).map(function(x){x/=e;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});
+  var t=.2126*v[0]+.7152*v[1]+.0722*v[2]>.4?'#0F1722':'#fff';
+  if(r.style.getPropertyValue('--of-txt')!==t)r.style.setProperty('--of-txt',t);
+ }
+ new MutationObserver(ajustar).observe(r,{attributes:true,attributeFilter:['data-theme','style']});
+ ajustar();
+})();
+</script>
 </body>
 </html>
