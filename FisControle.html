@@ -520,7 +520,7 @@ a.linkbtn:hover{border-color:var(--ink)}
 <div class="formgrid">
 <label class="full">Nome do concurso<input id="eName" style="width:100%" placeholder="Ex.: TCE-MG — Auditor"></label>
 <label>Banca<input id="eBanca" style="width:100%" placeholder="Ex.: FGV, Cebraspe..."></label>
-<label>Data da prova<input id="eDate" type="date" style="width:100%"></label>
+<label>Data da prova<input id="eDate" type="date" style="width:100%"><button type="button" class="secondary small" onclick="event.preventDefault();document.getElementById('eDate').value=''">Sem data</button></label>
 <label>Vagas<input id="eVacancies" style="width:100%" placeholder="Ex.: 15 + CR"></label>
 <label class="full">Observações<textarea id="eNotes" placeholder="Ex.: local de prova, edital nº, link do edital..."></textarea></label>
 </div>
@@ -616,17 +616,9 @@ async function loadLocalStateForUser(user){
   localStorage.setItem(stateStorageKey,JSON.stringify(state));
  } else { state=emptyLocalState();localStorage.setItem(stateStorageKey,JSON.stringify(state)); }
  state.projects=(state.projects||[]).map(normalize);
- // Se a conta principal ainda não tem projeto, cria Limeira com o catálogo Regular Fiscal.
- if(String(user.email||'').toLowerCase()==='roger.eng.telecom@gmail.com'&&!state.projects.some(p=>String(p.name||'').toLowerCase()==='auditor fiscal de limeira')){
-  try{
-   const r=await C.sb.from('courses').select('id,name').eq('name','Regular Fiscal').maybeSingle();
-   if(r.data){const [su,to]=await Promise.all([C.sb.from('subjects').select('id,name').eq('course_id',r.data.id).order('name'),C.sb.from('topics').select('id,subject_id,name,tec_url,position').order('position')]);
-    const subjects=su.data||[],topics=(to.data||[]).filter(t=>subjects.some(a=>a.id===t.subject_id));
-    const proj=normalize({id:crypto.randomUUID(),name:'Auditor Fiscal de Limeira',type:'pos',createdAt:today(),courseId:r.data.id,courseName:r.data.name,subjects:subjects.map(a=>a.name),examInfo:{name:'Auditor Fiscal de Limeira',banca:'Avança SP',date:'',vacancies:'1',notes:''}});
-    proj.contents=topics.map(t=>({id:crypto.randomUUID(),subject:subjects.find(a=>a.id===t.subject_id).name,name:t.name,priority:'Normal',status:'pendente',progress:0,notes:'',reviewsGenerated:false,tecUrl:t.tec_url||''}));state.projects.push(proj);if(!state.currentProjectId)state.currentProjectId=proj.id;localStorage.setItem(stateStorageKey,JSON.stringify(state));
-   }
-  }catch(e){console.warn('Não foi possível inicializar o projeto a partir do catálogo:',e)}
- }
+ // Limpeza única: apaga banca, vagas e data do projeto "Auditor Fiscal" e salva.
+ const alvo=state.projects.find(p=>p.name==='Auditor Fiscal'&&!p.limpezaExame);
+ if(alvo){Object.assign(alvo.examInfo,{banca:'',vacancies:'',date:''});alvo.limpezaExame=true;save()}
  render();
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
@@ -746,7 +738,7 @@ function renderHub(){
  document.getElementById('projectGrid').innerHTML=act.length?act.map(p=>{
   const done=p.contents.filter(x=>x.status==='concluido').length,pct=p.contents.length?Math.round(done/p.contents.length*100):0;
   const dl=daysLeft(p.examInfo.date);
-  return `<div class="project-card"><div class="row" style="justify-content:space-between"><h3>${esc(p.name)}</h3><span class="badge ${p.type==='pos'?'done':'warn'}">${p.type==='pos'?'Pós-Edital':'Pré-Edital'}</span></div><div class="label">${dl===null?'Sem data de prova':dl<0?'Prova encerrada':dl===0?'Prova é hoje':dl+' dias para a prova'}</div><div class="progress"><div class="bar" style="width:${pct}%"></div></div><div class="label">${pct}% do edital concluído</div><div class="row" style="justify-content:space-between;margin-top:4px"><button class="primary small" onclick="openProject('${p.id}')">Abrir</button><details class="pmenu"><summary title="Mais ações">⋯</summary><div class="pm"><button onclick="openDuplicate('${p.id}')">Duplicar…</button><button onclick="archiveProject('${p.id}')">Arquivar</button><button class="del" onclick="deleteProject('${p.id}')">Mover para a lixeira…</button></div></details></div></div>`;
+  return `<div class="project-card"><div class="row" style="justify-content:space-between"><h3>${esc(p.name)}</h3><span class="badge ${p.type==='pos'?'done':'warn'}">${p.type==='pos'?'Pós-Edital':'Pré-Edital'}</span></div><div class="label">${dl===null?'':dl<0?'Prova encerrada':dl===0?'Prova é hoje':dl+' dias para a prova'}</div><div class="progress"><div class="bar" style="width:${pct}%"></div></div><div class="label">${pct}% do edital concluído</div><div class="row" style="justify-content:space-between;margin-top:4px"><button class="primary small" onclick="openProject('${p.id}')">Abrir</button><details class="pmenu"><summary title="Mais ações">⋯</summary><div class="pm"><button onclick="openDuplicate('${p.id}')">Duplicar…</button><button onclick="archiveProject('${p.id}')">Arquivar</button><button class="del" onclick="deleteProject('${p.id}')">Mover para a lixeira…</button></div></details></div></div>`;
  }).join(''):'<div class="empty">Nenhum projeto ativo. Crie um com "+ Novo projeto"'+(arch.length||trash.length?' ou restaure um abaixo':'')+'.</div>';
  const dmy=d=>d.slice(0,10).split('-').reverse().join('/');
  const row=(p,sub,btns)=>`<div class="hubrow"><span>${esc(p.name)} <span class="label">· ${sub}</span></span><span class="row">${btns}</span></div>`;
