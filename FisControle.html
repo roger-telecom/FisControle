@@ -356,7 +356,7 @@ a.linkbtn:hover{border-color:var(--ink)}
 <section id="materias" class="tab">
 <div class="panel">
 <div class="row" style="justify-content:space-between"><div><h2>Matérias e edital verticalizado</h2><div class="label">Cadastre as matérias, o peso de cada uma na prova e acompanhe as horas já estudadas. Renomeie ou exclua direto na tabela.</div></div></div>
-<div class="row section"><label for="vertPlan">Plano</label><select id="vertPlan" style="flex:1;min-width:180px" onchange="escolherPlano(this.value)"><option value="">Sem plano</option></select></div>
+<div class="row section"><label for="vertPlan">Plano</label><select id="vertPlan" style="flex:1;min-width:180px" onchange="escolherPlano(this.value)"></select></div>
 <div class="row section"><input id="vertNewSubject" placeholder="Nova matéria" style="flex:1;min-width:180px"><button class="primary" onclick="addSubject('vertNewSubject')">Adicionar matéria</button></div>
 <div style="overflow:auto;margin-top:15px"><table><thead><tr><th>Matéria</th><th>Questões na prova</th><th>Peso</th><th>Progresso</th><th>Horas estudadas</th><th>Prioridade</th><th></th></tr></thead><tbody id="vertTable"></tbody></table></div>
 </div>
@@ -2880,6 +2880,23 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
 <script>
 (function(){
  var cursos=null,carregando=false,atualizados={};
+ var LISTAS=['contents','sessions','questions','reviews','discursivas','plan'];
+ /* Só as matérias do plano ficam ativas (e visíveis em todas as abas). O resto do
+    histórico fica guardado em p.arquivo e volta quando um plano com a matéria for escolhido. */
+ function separar(p,doBanco){
+  var arq=p.arquivo||{},fora={};
+  var materias=p.subjects.concat(arq.subjects||[]);
+  materias=materias.filter(function(s,i){return materias.indexOf(s)===i});
+  var novo={subjects:materias.filter(function(s){return !doBanco[s]})};
+  novo.subjects.forEach(function(s){fora[s]=1});
+  p.subjects=materias.filter(function(s){return doBanco[s]});
+  LISTAS.forEach(function(k){
+   var tudo=(p[k]||[]).concat(arq[k]||[]);
+   p[k]=tudo.filter(function(x){return !fora[x.subject]});
+   novo[k]=tudo.filter(function(x){return fora[x.subject]});
+  });
+  p.arquivo=novo;
+ }
  function chave(t){return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()}
  function visiveis(p){
   if(!p.planData)return p.subjects;
@@ -2904,30 +2921,36 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
    if((r.data||[]).length<1000)break;
   }
   var p=state.projects.find(function(x){return x.id===projId});if(!p||!subs.length)return;
-  var antes=JSON.stringify([p.planId,p.planData,p.subjects,p.contents.length]);
-  var velho=p.planData&&p.planId===courseId?p.planData.subjects:{};
-  var dados={};
-  subs.forEach(function(a){
-   var nome=p.subjects.find(function(s){return chave(s)===chave(a.name)});
-   if(!nome){nome=a.name;p.subjects.push(nome)}
-   dados[nome]=[];
+  var antes=JSON.stringify([p.planId,p.planData,p.subjects,p.arquivo,p.contents.length]);
+  p.importados=p.importados||{};
+  var dados={},ids2={},apelidos=p.apelidos||{};
+  var existentes=p.subjects.concat((p.arquivo&&p.arquivo.subjects)||[]);
+  var nomes=subs.map(function(a){
+   return existentes.find(function(s){return s===apelidos[a.id]})||existentes.find(function(s){return chave(s)===chave(a.name)})||a.name;
+  });
+  var ativas={};nomes.forEach(function(n){ativas[n]=1;if(existentes.indexOf(n)===-1)p.subjects.push(n)});
+  separar(p,ativas);
+  subs.forEach(function(a,i){
+   var nome=nomes[i];
+   dados[nome]=[];ids2[nome]=a.id;
    tops.filter(function(t){return t.subject_id===a.id}).forEach(function(t){
     var c=p.contents.find(function(x){return x.subject===nome&&chave(x.name)===chave(t.name)});
     var n=c?c.name:t.name;
     dados[nome].push(n);
     /* não recria conteúdo que o usuário excluiu depois de já importado */
-    if(!c&&(velho[nome]||[]).indexOf(n)===-1)p.contents.push({id:crypto.randomUUID(),subject:nome,name:n,priority:'Normal',status:'pendente',progress:0,notes:'',reviewsGenerated:false,tecUrl:t.tec_url||''});
+    var marca=a.id+'|'+t.id,ja=p.importados[marca];p.importados[marca]=n;
+    if(!c&&ja!==n)p.contents.push({id:crypto.randomUUID(),subject:nome,name:n,priority:'Normal',status:'pendente',progress:0,notes:'',reviewsGenerated:false,tecUrl:t.tec_url||''});
    });
   });
   var curso=(cursos||[]).find(function(c){return c.id===courseId});
-  p.planId=courseId;p.planData={subjects:dados};
+  p.planId=courseId;p.planData={subjects:dados,ids:ids2};
   if(curso)p.planName=curso.name;
-  if(antes!==JSON.stringify([p.planId,p.planData,p.subjects,p.contents.length]))save();
+  if(antes!==JSON.stringify([p.planId,p.planData,p.subjects,p.arquivo,p.contents.length]))save();
  }
 
  window.escolherPlano=async function(id){
   var p=cp();if(!p)return;
-  if(!id){p.planId='';delete p.planData;delete p.planName;save();return}
+  if(!id)return;
   if(!C.sb||!C.user){alert('Entre na sua conta para carregar o plano.');render();return}
   atualizados[p.id]=id;
   await aplicar(p.id,id);
@@ -2937,7 +2960,7 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
  function seletor(p){
   var el=document.getElementById('vertPlan');
   var lista=cursos||(p.planId?[{id:p.planId,name:p.planName||'Plano atual'}]:[]);
-  el.innerHTML='<option value="">Sem plano</option>'+lista.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join('');
+  el.innerHTML=lista.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join('');
   el.value=p.planId||'';
  }
  async function sincronizar(){
@@ -2950,8 +2973,9 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
    cursos=r.data||[];
    p=cp();if(!p)return;seletor(p);
   }
-  /* projeto criado a partir de um curso já começa com ele como plano */
-  var id=p.planId!==undefined?p.planId:p.courseId;
+  /* padrão: o curso do projeto ou, se não houver, o Regular Fiscal */
+  var padrao=cursos.find(function(c){return chave(c.name)==='regular fiscal'});
+  var id=p.planId||p.courseId||(padrao&&padrao.id);
   if(id&&atualizados[p.id]!==id){atualizados[p.id]=id;await aplicar(p.id,id)}
  }
 
@@ -2989,14 +3013,74 @@ input:is(#hlDay,#hlMonth,#hlYear,#hlFrom,#hlTo,#sdDay,#sdWeek,#sdMonth,#sdYear,#
  renameSubject=function(el){
   var p=cp(),a=el.dataset.old,n=el.value.trim();
   if(p&&n&&n!==a&&p.subjects.indexOf(n)===-1){
-   if(p.planData&&p.planData.subjects[a]){p.planData.subjects[n]=p.planData.subjects[a];delete p.planData.subjects[a]}
+   if(p.planData&&p.planData.subjects[a]){
+    var par=Object.keys(p.apelidos||{}).find(function(k){return p.apelidos[k]===a});
+    var db=par||(p.planData.ids||{})[a];if(db){p.apelidos=p.apelidos||{};p.apelidos[db]=n}
+    if(p.planData.ids){p.planData.ids[n]=p.planData.ids[a];delete p.planData.ids[a]}p.planData.subjects[n]=p.planData.subjects[a];delete p.planData.subjects[a]}
   }
   ren0(el);
+ };
+
+ /* a cópia do projeto não leva o histórico guardado de outros planos */
+ var dup0=confirmDuplicate;
+ confirmDuplicate=function(){
+  var qtd=state.projects.length;dup0();
+  if(state.projects.length===qtd)return;
+  var q=state.projects[state.projects.length-1],a=q.arquivo;if(!a)return;
+  a.sessions=[];a.questions=[];a.reviews=[];a.discursivas=[];a.plan=[];
+  a.contents=(a.contents||[]).map(function(x){return Object.assign({},x,{id:crypto.randomUUID(),status:'pendente',progress:0,notes:'',reviewsGenerated:false})});
+  save();
  };
 
  var render0=render;
  render=function(){render0.apply(this,arguments);sincronizar()};
  render();
+})();
+</script>
+<!-- ===== Gravação na nuvem: nada se perde se a conexão falhar ===== -->
+<script>
+(function(){
+ var visto=0,avisou=false;
+ function flag(){return stateStorageKey+'_pendente'}
+ var save0=save;
+ save=function(){if(C.user)localStorage.setItem(flag(),String(Date.now())+Math.random());save0()};
+ persistUserStateToCloud=async function(){
+  if(!C.user||!C.sb)return;
+  var chave=flag(),marca=localStorage.getItem(chave),quando=new Date().toISOString(),erro;
+  try{erro=(await C.sb.from('app_user_state').upsert({user_id:C.user.id,state:state,updated_at:quando},{onConflict:'user_id'})).error}catch(e){erro=e}
+  if(erro){
+   console.warn('Falha ao salvar na nuvem:',erro.message);
+   if(!avisou){avisou=true;toast('Ainda não salvou na nuvem. Os dados estão neste aparelho e o envio será repetido.')}
+   return;
+  }
+  avisou=false;visto=Date.parse(quando);
+  if(localStorage.getItem(chave)===marca)localStorage.removeItem(chave);
+ };
+ var load0=loadLocalStateForUser;
+ loadLocalStateForUser=async function(user){
+  if(!user||!user.id||activeLocalUserId===user.id)return;
+  var k=KEY+'_user_'+user.id,local=localStorage.getItem(k);
+  /* há alterações deste aparelho que não subiram: elas não podem ser sobrescritas */
+  if(local&&localStorage.getItem(k+'_pendente')){
+   activeLocalUserId=user.id;stateStorageKey=k;state=JSON.parse(local);
+   state.projects=(state.projects||[]).map(normalize);render();
+   await persistUserStateToCloud();return;
+  }
+  await load0(user);
+ };
+ /* ao voltar para a aba: envia o que falta ou busca o que foi feito em outro aparelho */
+ async function atualizar(){
+  if(!C.user||!C.sb||document.hidden||activeLocalUserId!==C.user.id)return;
+  if(localStorage.getItem(flag()))return persistUserStateToCloud();
+  var r=await C.sb.from('app_user_state').select('state,updated_at').eq('user_id',C.user.id).maybeSingle();
+  if(r.error||!r.data||!r.data.state||Date.parse(r.data.updated_at)===visto||localStorage.getItem(flag()))return;
+  visto=Date.parse(r.data.updated_at);state=r.data.state;state.projects=(state.projects||[]).map(normalize);
+  localStorage.setItem(stateStorageKey,JSON.stringify(state));render();
+ }
+ window.addEventListener('online',atualizar);
+ document.addEventListener('visibilitychange',atualizar);
+ window.addEventListener('focus',atualizar);
+ setInterval(function(){if(C.user&&C.sb&&localStorage.getItem(flag()))persistUserStateToCloud()},30000);
 })();
 </script>
 </body>
