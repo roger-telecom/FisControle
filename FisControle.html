@@ -520,7 +520,7 @@ a.linkbtn:hover{border-color:var(--ink)}
 <div class="formgrid">
 <label class="full">Nome do concurso<input id="eName" style="width:100%" placeholder="Ex.: TCE-MG — Auditor"></label>
 <label>Banca<input id="eBanca" style="width:100%" placeholder="Ex.: FGV, Cebraspe..."></label>
-<label>Data da prova<input id="eDate" type="date" style="width:100%"><button type="button" class="secondary small" onclick="event.preventDefault();document.getElementById('eDate').value=''">Sem data</button></label>
+<label>Data da prova<input id="eDate" type="date" style="width:100%"><button type="button" class="secondary small" onclick="event.preventDefault();semData()">Sem data</button></label>
 <label>Vagas<input id="eVacancies" style="width:100%" placeholder="Ex.: 15 + CR"></label>
 <label class="full">Observações<textarea id="eNotes" placeholder="Ex.: local de prova, edital nº, link do edital..."></textarea></label>
 </div>
@@ -1011,6 +1011,12 @@ function renderVert(proj){
 /* ===== Dados do concurso ===== */
 function openExamModal(){const proj=cp();if(!proj)return;const e=proj.examInfo;eName.value=e.name||'';eBanca.value=e.banca||'';eDate.value=e.date||'';eVacancies.value=e.vacancies||'';eNotes.value=e.notes||'';examModal.classList.add('open')}
 function closeExamModal(){examModal.classList.remove('open')}
+async function semData(){
+ document.getElementById('eDate').value='';saveExamInfo();
+ clearTimeout(cloudStateSaveTimer);const antes=state.rev||0;
+ await persistUserStateToCloud();
+ toast((state.rev||0)>antes?'Data removida e salva na nuvem.':'A data NÃO foi salva na nuvem.');
+}
 function saveExamInfo(){const proj=cp();if(!proj)return;proj.examInfo={name:eName.value.trim()||proj.name,banca:eBanca.value.trim(),date:eDate.value,vacancies:eVacancies.value.trim(),notes:eNotes.value.trim()};if(eName.value.trim())proj.name=eName.value.trim();closeExamModal();save()}
 
 /* ===== Ciclos de revisão ===== */
